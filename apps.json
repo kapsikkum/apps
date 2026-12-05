@@ -1,6 +1,6 @@
 {
   "name": "kapsikkum apps",
-  "description": "Android and iOS builds of kapsikkum apps.",
+  "description": "Android, iOS and Linux builds of kapsikkum apps.",
   "url": "https://kapsikkum.github.io/apps",
   "apps": [
     {
@@ -54,6 +54,18 @@
       "ios": { "bundleId": "app.convoyage", "asset": "Convoyage-unsigned.ipa" },
       "icon": "https://raw.githubusercontent.com/kapsikkum/convoyage/main/ios/Convoyage/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "tint": "#2de2e6",
+      "license": "AGPL-3.0-only"
+    },
+    {
+      "id": "conrod",
+      "name": "Conrod",
+      "subtitle": "Photo culling for car and motorsport shoots",
+      "description": "Cull a shoot as it happens: flag the keepers, drop the misses, and give the edit a shortlist.",
+      "repo": "24th-Frame-Media/conrod",
+      "release": "latest",
+      "linux": { "flatpak": { "id": "com.kapsikkum.Conrod", "asset": "Conrod-{version}-x86_64.flatpak", "branch": "stable" } },
+      "icon": "https://raw.githubusercontent.com/24th-Frame-Media/conrod/main/crates/conrod-app/icons/icon.png",
+      "tint": "#8a6a4a",
       "license": "AGPL-3.0-only"
     }
   ]

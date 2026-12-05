@@ -36,8 +36,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends apksigner
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends apksigner flatpak ostree gnupg
       - run: pip install fdroidserver
+
+      # The private key is the armored key, base64-encoded, without a passphrase, so gpg can sign unattended.
+      - name: Import the Flatpak signing key
+        env:
+          FLATPAK_KEY_BASE64: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          echo "FLATPAK_GPG_HOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          echo "$FLATPAK_KEY_BASE64" | base64 --decode | gpg --batch --import
+          KEY_ID=$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^sec:/ {print $5; exit}')
+          test -n "$KEY_ID"
+          echo "FLATPAK_GPG_KEY_ID=$KEY_ID" >> "$GITHUB_ENV"
 
       - name: Fetch the releases
         run: node scripts/build.mjs
@@ -65,12 +77,39 @@ jobs:
         working-directory: fdroid
         run: fdroid update --create-metadata --delete-unknown
 
+      # A missing bundle (the app has not shipped Flatpak yet) is skipped by the script; a download error only
+      # reddens this step, so F-Droid and SideStore still publish.
+      - name: Fetch the Flatpak bundles
+        continue-on-error: true
+        run: node scripts/flatpak.mjs --fetch
+
+      # A corrupt bundle or a broken signing key fails here instead of publishing a repo nobody can verify.
+      - name: Build the Flatpak repo
+        run: node scripts/flatpak.mjs --build
+
       - name: Assemble the site
         run: |
           mkdir -p site/fdroid
           cp -r fdroid/repo site/fdroid/repo
           cp index.html fdroid-qr.svg site/
+          # flatpak/repo is the OSTree repo; the bundles under flatpak/bundles are build input and stay unpublished.
+          if [ -d flatpak/repo ] && [ -f flatpak/kapsikkum-apps.flatpakrepo ]; then
+            mkdir -p site/flatpak
+            cp -r flatpak/repo site/flatpak/
+            cp flatpak/*.flatpakrepo flatpak/*.flatpakref flatpak/kapsikkum-apps.png site/flatpak/
+          fi
           touch site/.nojekyll
+
+      - name: Check the site size
+        run: |
+          du -sh site
+          if [ -d site/flatpak/repo ]; then du -sh site/flatpak/repo; fi
+          bytes=$(du -sb site | cut -f1)
+          echo "site is $((bytes / 1024 / 1024)) MB"
+          if [ "$bytes" -gt $((800 * 1024 * 1024)) ]; then
+            echo "::error::site is $((bytes / 1024 / 1024)) MB, over the 800 MB budget (Pages allows 1 GB). Prune the Flatpak repo or drop old bundles."
+            exit 1
+          fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -3,6 +3,10 @@ fdroid/archive/
 fdroid/tmp/
 fdroid/config.yml
 fdroid/keystore.jks
+flatpak/repo/
+flatpak/bundles/
 site/
 *.jks
 .secrets/
+flatpak/*.flatpakrepo
+flatpak/*.flatpakref

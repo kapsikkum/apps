@@ -8,18 +8,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cleanNotes } from './notes.mjs';
+import { gh, pickRelease } from './releases.mjs';
 
 const cfg = JSON.parse(readFileSync('apps.json', 'utf8'));
-const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', maxBuffer: 1 << 26 });
-const FIELDS = 'tagName,publishedAt,assets,body';
-
-// "latest-stable" is the newest non-pre-release; anything else names a release tag.
-const pickRelease = (app) =>
-  JSON.parse(
-    app.release === 'latest-stable'
-      ? gh('release', 'view', '-R', app.repo, '--json', FIELDS)
-      : gh('release', 'view', app.release, '-R', app.repo, '--json', FIELDS)
-  );
 
 // SideStore refuses an IPA whose own version differs from the one the source lists, so a rolling release
 // (no version in its tag) is versioned by what the IPA says about itself.
