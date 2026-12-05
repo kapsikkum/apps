@@ -14,7 +14,7 @@
       "android": { "package": "chat.mudrix.mobile", "assets": ["Mudrix-{version}-release.apk"] },
       "ios": { "bundleId": "chat.mudrix.mobile", "asset": "Mudrix-unsigned.ipa", "minOS": "18.0" },
       "linux": { "flatpak": { "id": "chat.mudrix.desktop", "asset": "mudrix-{version}.flatpak", "branch": "stable" } },
-      "icon": "https://raw.githubusercontent.com/kapsikkum/mudrix/v26.12.8/apps/desktop/src-tauri/icons/icon.png",
+      "icon": "https://raw.githubusercontent.com/kapsikkum/mudrix/v26.12.9/apps/desktop/src-tauri/icons/icon.png",
       "tint": "#8a6a4a",
       "license": "AGPL-3.0-only"
     },
