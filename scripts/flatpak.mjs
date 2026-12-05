@@ -30,6 +30,23 @@ const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer
 // The release asset name, with {version} standing for the tag without its leading v.
 const assetName = (app, tag) => app.linux.flatpak.asset.replaceAll('{version}', tag);
 
+// The workflow token belongs to kapsikkum/apps, so it cannot read a release in
+// another owner's repository. Public repositories can still be read without it.
+const publicRepo = (app) => !app.repo.startsWith('kapsikkum/');
+
+function publicRelease(app) {
+  // The unauthenticated API is rate-limited on shared runners, so read the
+  // latest tag from the public release page's redirect instead.
+  let tag = app.release;
+  if (tag === 'latest' || tag === 'latest-stable') {
+    const final = run('curl', ['-fsSL', '-o', '/dev/null', '-w', '%{url_effective}', `https://github.com/${app.repo}/releases/latest`]).trim();
+    const at = final.lastIndexOf('/tag/');
+    if (at < 0) throw new Error(`no release for ${app.repo}`);
+    tag = final.slice(at + 5);
+  }
+  return { tagName: tag, assets: [{ name: assetName(app, tag.replace(/^v/, '')) }] };
+}
+
 // The test directory holds every bundle ever built, so take the highest version that matches the pattern.
 function newestLocalBundle(app) {
   const asset = app.linux.flatpak.asset;
@@ -63,7 +80,7 @@ function fetch() {
       }
       const rel = (() => {
         try {
-          return pickRelease(app);
+          return publicRepo(app) ? publicRelease(app) : pickRelease(app);
         } catch {
           console.log(`${app.name}: no release yet, skipped`);
           return null;
@@ -77,7 +94,12 @@ function fetch() {
         continue;
       }
       mkdirSync(dir, { recursive: true });
-      gh('release', 'download', rel.tagName, '-R', app.repo, '-p', asset, '-D', dir, '--clobber');
+      if (publicRepo(app)) {
+        execFileSync('curl', ['-fL', '--retry', '3', '-o', join(dir, asset),
+          `https://github.com/${app.repo}/releases/download/${rel.tagName}/${asset}`], { stdio: 'inherit' });
+      } else {
+        gh('release', 'download', rel.tagName, '-R', app.repo, '-p', asset, '-D', dir, '--clobber');
+      }
       console.log(`${app.name}: ${asset}`);
     } catch (err) {
       console.error(`${app.name}: download failed: ${String(err.stderr ?? err.message).trim()}`);
