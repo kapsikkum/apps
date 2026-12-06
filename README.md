@@ -18,6 +18,7 @@ Fingerprint: `E1329DD0AC232D12B7506064218F908906A4ED23BB7A4BFE2A1FB841EC99BECB`
 
 Apps: [Mudrix](https://github.com/kapsikkum/mudrix), [PhotoScout](https://github.com/kapsikkum/photoscout), [opnscrl](https://github.com/kapsikkum/opnscrl).
 Flatpak: Mudrix (`chat.mudrix.desktop`) and Conrod (`com.kapsikkum.Conrod`).
+Installed Flatpaks update with `flatpak update`.
 
 ## How it works
 
