@@ -75,7 +75,7 @@
       "subtitle": "Peripheral settings without the vendor app",
       "description": "Configure Razer and Logitech keyboards, mice and headsets: lighting, DPI, report rate and buttons, with device support as modules.",
       "repo": "kapsikkum/charlotte",
-      "release": "latest",
+      "release": "latest-stable",
       "linux": { "flatpak": { "id": "org.charlotte.Charlotte", "asset": "charlotte-{version}-x86_64.flatpak", "branch": "stable" } },
       "icon": "https://raw.githubusercontent.com/kapsikkum/charlotte/master/design/logo.svg",
       "tint": "#D9A441",
