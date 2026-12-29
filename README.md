@@ -33,14 +33,14 @@ Add the remote once, then install either branch under the same app id, `chat.mud
 flatpak remote-add --if-not-exists kapsikkum-apps https://kapsikkum.github.io/apps/flatpak/kapsikkum-apps.flatpakrepo
 
 # stable (the default)
-flatpak install kapsikkum-apps chat.mudrix.desktop
+flatpak install kapsikkum-apps chat.mudrix.desktop//stable
 
 # next (opt-in pre-releases)
 flatpak install kapsikkum-apps chat.mudrix.desktop//next
 ```
 
-Both branches can be installed side by side. Choose which one your desktop launcher and `flatpak run
-chat.mudrix.desktop` start — and which one updates as the current version — with `flatpak make-current`:
+Both branches can be installed side by side. Quit Mudrix fully, then use `flatpak make-current` to
+choose which one your desktop launcher starts. Each branch still receives its own updates.
 
 ```sh
 # switch the launcher to next
@@ -56,11 +56,9 @@ Switching current does not uninstall the other branch. A direct-install file for
 Two things to know before opting in:
 
 - **Data is shared.** Both branches are the same app id, so they share one per-user data directory
-  (`~/.var/app/chat.mudrix.desktop/` for a `--user` install): sign-ins, settings and cache carry across
-  stable and next, in both directions. A next build can migrate or break that shared data, so do not opt in
-  if losing it would matter.
-- **No host permissions are added.** `next` is the same sandboxed app with the same manifest permissions as
-  `stable`; opting in does not grant host filesystem access or any other extra permission.
+  (`~/.var/app/chat.mudrix.desktop/`). Older builds may not understand newer data or login tokens.
+  Switching back may require signing in again.
+- **Permissions follow the bundle.** Switching the launcher adds no permissions of its own.
 
 `next` is for testing pre-releases and can break or change behaviour; use `stable` for everyday use.
 
