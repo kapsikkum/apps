@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cleanNotes } from './notes.mjs';
-import { gh, pickRelease } from './releases.mjs';
+import { gh, pickRelease, pickStableWithAsset } from './releases.mjs';
 
 const cfg = JSON.parse(readFileSync('apps.json', 'utf8'));
 
@@ -67,6 +67,7 @@ for (const app of cfg.apps) {
   }
   const tag = rel.tagName.replace(/^v/, '');
   // Asset names may contain "{version}" (the tag without its leading "v"), for releases that put it in the file name.
+  const ipaName = app.ios?.asset;
   if (app.ios) app.ios.asset = app.ios.asset.replaceAll('{version}', tag);
   if (app.android) app.android.assets = app.android.assets.map((n) => n.replaceAll('{version}', tag));
   const rolling = !/^\d/.test(tag);
@@ -104,8 +105,16 @@ for (const app of cfg.apps) {
     );
   }
 
-  const ipa = app.ios && rel.assets.find((a) => a.name === app.ios.asset);
+  // The iPhone build can be added to a release later: until then the source keeps the version before it.
+  let ipaRel = rel;
+  if (app.ios && !hasIpa && app.release === 'latest-stable') {
+    ipaRel = pickStableWithAsset(app, (t) => ipaName.replaceAll('{version}', t.replace(/^v/, '')));
+    if (ipaRel) app.ios.asset = ipaName.replaceAll('{version}', ipaRel.tagName.replace(/^v/, ''));
+    console.log(`${app.name}: no iPhone build yet, ${ipaRel ? `keeping ${ipaRel.tagName}` : 'none listed'}`);
+  }
+  const ipa = app.ios && ipaRel?.assets.find((a) => a.name === app.ios.asset);
   if (ipa) {
+    const ipaVer = ipaRel === rel ? version : ipaRel.tagName.replace(/^v/, '');
     source.apps.push({
       name: app.name,
       bundleIdentifier: app.ios.bundleId,
@@ -117,11 +126,11 @@ for (const app of cfg.apps) {
       screenshotURLs: [],
       versions: [
         {
-          version,
-          date: releasedAt,
+          version: ipaVer,
+          date: ipaRel === rel ? releasedAt : ipaRel.publishedAt,
           size: ipa.size,
           downloadURL: ipa.url,
-          localizedDescription: releaseNotes(app, rel, version),
+          localizedDescription: releaseNotes(app, ipaRel, ipaVer),
           minOSVersion: app.ios.minOS ?? '15.0',
         },
       ],

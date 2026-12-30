@@ -13,6 +13,18 @@ export const pickRelease = (app) =>
       : gh('release', 'view', app.release, '-R', app.repo, '--json', FIELDS)
   );
 
+// The newest stable release that carries an asset, for a release whose iPhone build is still on its way.
+export function pickStableWithAsset(app, assetForTag) {
+  const listed = JSON.parse(
+    gh('release', 'list', '-R', app.repo, '--exclude-drafts', '--exclude-pre-releases', '--json', 'tagName', '-L', '10')
+  );
+  for (const { tagName } of listed) {
+    const rel = JSON.parse(gh('release', 'view', tagName, '-R', app.repo, '--json', FIELDS));
+    if (rel.assets.some((a) => a.name === assetForTag(tagName))) return rel;
+  }
+  return null;
+}
+
 // A versioned next prerelease only: vX.Y.Z-next.N. The rolling "next" tag (and
 // any other pre-release) is deliberately not matched here.
 export const NEXT_TAG_RE = /^v(\d+)\.(\d+)\.(\d+)-next\.(\d+)$/;
